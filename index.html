@@ -79,6 +79,7 @@ function loadLocal(){try{var u=JSON.parse(localStorage.getItem('ss-user')||'{}')
 try{var c=JSON.parse(localStorage.getItem('ss-ejs')||'{}');if(c.ejsServiceId)state.ejsServiceId=c.ejsServiceId;if(c.ejsTemplateId)state.ejsTemplateId=c.ejsTemplateId;if(c.ejsPublicKey)state.ejsPublicKey=c.ejsPublicKey;}catch(e){}}
 async function sendEmail(toEmail,toName,subject,body){if(!state.ejsPublicKey||!state.ejsServiceId||!state.ejsTemplateId)return false;try{emailjs.init(state.ejsPublicKey);await emailjs.send(state.ejsServiceId,state.ejsTemplateId,{to_email:toEmail,to_name:toName,subject:subject,message:body});return true;}
 catch(e){console.warn('EmailJS error',e);return false;}}
+function evTimeMin(e){var t=e.start_time||e.arrival_time||'';var m=/^(\d{1,2}):(\d{2})\s*([AaPp][Mm])?/.exec(t);if(!m)return 99999;var h=parseInt(m[1],10),mi=parseInt(m[2],10);if(m[3]){var pm=m[3].toLowerCase()==='pm';if(pm&&h<12)h+=12;if(!pm&&h===12)h=0;}return h*60+mi;}
 async function fetchAll(){try{var r=await Promise.all([
 db.from('events').select('*').order('date',{ascending:true}),
 db.from('bids').select('*'),
@@ -91,7 +92,7 @@ db.from('management_schedule').select('*').order('date',{ascending:true}),
 db.from('managers').select('*').order('name',{ascending:true}),
 db.from('time_correction_requests').select('*').order('created_at',{ascending:false}),
 db.from('event_shifts').select('*').order('created_at',{ascending:true})
-]);state.events=r[0].data||[];state.bids=r[1].data||[];state.timeclockEntries=r[2].data||[];state.timeEntries=state.timeclockEntries.filter(function(t){return t.event_id;});state.shiftRequests=r[3].data||[];state.staffDirectory=(r[4].data||[]).filter(function(s){return s.active;});state.eventReviews=r[5].data||[];state.announcements=r[6].data||[];state.mgmtSchedule=r[7].data||[];state.managers=(r[8].data||[]).filter(function(m){return m.active;});state.timeCorrections=r[9].data||[];state.eventShifts=r[10].data||[];}catch(e){console.error('fetchAll error',e);}}
+]);state.events=(r[0].data||[]).slice().sort(function(x,y){if((x.date||'')!==(y.date||''))return (x.date||'')<(y.date||'')?-1:1;return evTimeMin(x)-evTimeMin(y);});state.bids=r[1].data||[];state.timeclockEntries=r[2].data||[];state.timeEntries=state.timeclockEntries.filter(function(t){return t.event_id;});state.shiftRequests=r[3].data||[];state.staffDirectory=(r[4].data||[]).filter(function(s){return s.active;});state.eventReviews=r[5].data||[];state.announcements=r[6].data||[];state.mgmtSchedule=r[7].data||[];state.managers=(r[8].data||[]).filter(function(m){return m.active;});state.timeCorrections=r[9].data||[];state.eventShifts=r[10].data||[];}catch(e){console.error('fetchAll error',e);}}
 async function adminLogin(){var email=document.getElementById('al-user').value.trim();var pass=document.getElementById('al-pass').value;document.getElementById('al-error').textContent='';var res=await db.auth.signInWithPassword({email:email,password:pass});if(res.error){document.getElementById('al-error').textContent='Incorrect username or password.';return;}
 try{localStorage.setItem('ss-admin-email',email);}catch(e){}state.adminLoggedIn=true;state.adminSession=res.data.session;document.getElementById('settings-btn').style.display='';await fetchAll();
     // Handle confirmation link
