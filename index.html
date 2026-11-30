@@ -48,6 +48,8 @@ body:has(.modal-bg){overflow:hidden;}
 .modal{max-width:none;width:100%;height:100%;max-height:none;border-radius:0;border:none;padding:1.25rem 1rem 2rem;}
 .modal-title{position:sticky;top:-1.25rem;z-index:2;background:var(--ss-surface);margin:-1.25rem -1rem 1rem;padding:1rem;border-bottom:1px solid var(--ss-border);}
 }
+html,body{overscroll-behavior:none;-webkit-overflow-scrolling:touch;}
+.modal{overscroll-behavior:contain;}
 </style>
 </head>
 <body>
