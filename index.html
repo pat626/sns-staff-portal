@@ -473,7 +473,7 @@ return '<div style="display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:va
 function openBidsModal(eventId){
 var e=state.events.find(function(ev){return ev.id===eventId;});if(!e)return;
 var bids=state.bids.filter(function(b){return b.event_id===eventId;});
-var fair=fairnessFor(eventId,bids);bids.sort(function(a,b){return fair[b.id].score-fair[a.id].score;});
+var fair=fairnessFor(eventId,bids);var cf={};bids.forEach(function(b){cf[b.id]=personConflicts(b,eventId);});function hardC(b){return cf[b.id].some(function(x){return x.kind==='overlap';})&&!b.selected?1:0;}bids.sort(function(a,b){return hardC(a)-hardC(b)||fair[b.id].score-fair[a.id].score;});
 var eShifts=(state.eventShifts||[]).filter(function(s){return s.event_id===eventId;});
 var m=document.createElement('div');m.className='modal-bg';m.id='modal-bids';
 var h='<div class="modal"><div class="modal-title"><span>'+esc(e.name)+'</span><button class="btn btn-sm sns-close-modal" data-modal="modal-bids"><i class="ti ti-x" aria-hidden="true"></i></button></div>';
@@ -483,9 +483,9 @@ function fwIn(k,l){return '<label style="font-size:11px;display:flex;flex-direct
 h+='<details style="margin-bottom:1rem;font-size:12px;color:var(--ss-muted)"><summary style="cursor:pointer">Ranked by fairness score &middot; adjust weights</summary><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:8px">'+fwIn('hours','Fewer hours')+fwIn('time','Bid time')+fwIn('rel','Reliability')+fwIn('sen','Seniority')+'<button class="btn btn-sm sns-fw-apply">Apply</button></div><div style="margin-top:6px">0 = ignore, 10 = most important. Score is relative to the people bidding on this event.</div></details>';
 function bidCard(b){
 var roleNeeded=0;if(eShifts.length){eShifts.forEach(function(sh){if(b.role==='Server')roleNeeded+=sh.servers_needed||0;else if(b.role==='Bartender')roleNeeded+=sh.bartenders_needed||0;else if(b.role==='Chef')roleNeeded+=sh.chefs_needed||0;});}else{if(b.role==='Server')roleNeeded=e.servers_needed||0;else if(b.role==='Bartender')roleNeeded=e.bartenders_needed||0;else if(b.role==='Chef')roleNeeded=e.chefs_needed||0;}
-var bc='<div class="bid-item'+(b.selected?' selected':'')+'">';
+var bc='<div class="bid-item'+(b.selected?' selected':'')+'"'+(hardC(b)?' style="opacity:.7"':'')+'>';
 bc+='<div style="min-width:0"><div class="bid-name">'+esc(b.staff_name)+' <span title="Fairness score (higher = stronger case)" style="font-size:11px;font-weight:600;color:var(--ss-gold);border:1px solid var(--ss-gold-dim);border-radius:10px;padding:1px 7px;margin-left:4px">'+fair[b.id].score+'</span></div>';
-if(b.staff_email)bc+='<div class="bid-meta"><i class="ti ti-mail" style="font-size:11px"></i> '+esc(b.staff_email)+'</div>';bc+=fairChips(fair[b.id]);
+if(b.staff_email)bc+='<div class="bid-meta"><i class="ti ti-mail" style="font-size:11px"></i> '+esc(b.staff_email)+'</div>';bc+=fairChips(fair[b.id]);cf[b.id].forEach(function(x){bc+='<div style="font-size:11px;margin-top:4px;color:'+(x.kind==='overlap'?'#e07070':'#e0a050')+'"><i class="ti ti-alert-triangle" aria-hidden="true"></i> '+(x.kind==='overlap'?'Unavailable - already picked for ':'Back-to-back with ')+esc(x.ev.name)+' ('+evRange(x.ev)+')</div>';});
 if(b.note)bc+='<div class="bid-note">"'+esc(b.note)+'"</div>';
 if(b.selected)bc+='<div class="my-shift-note"><i class="ti ti-star" aria-hidden="true"></i> Selected'+(b.confirmed?' <span style="color:#66bb8a"><i class="ti ti-check"></i> Confirmed</span>':'')+'</div>';
 bc+='</div><div style="display:flex;gap:5px;flex-shrink:0">';
